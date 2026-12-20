@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ROS 2
+build/
+install/
+log/
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.bak
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

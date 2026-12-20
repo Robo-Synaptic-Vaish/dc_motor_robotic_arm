@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DC Motor Robotic Arm — Telemetry &amp; Control Lab</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">ROS 2 JAZZY // GAZEBO HARMONIC</span>
+      <h1>DC Motor Robotic Arm Telemetry Lab</h1>
+    </div>
+    <div class="status-strip">
+      <div class="pill" id="pill-sse"><span class="dot"></span>SSE: <strong id="val-sse">CONNECTING</strong></div>
+      <div class="pill" id="pill-ros"><span class="dot"></span>ROS 2: <strong id="val-ros">—</strong></div>
+      <div class="pill" id="pill-gz"><span class="dot"></span>Gazebo: <strong id="val-gz">—</strong></div>
+      <div class="pill" id="pill-motor"><span class="dot"></span>Motor Model: <strong id="val-motor">—</strong></div>
+      <div class="pill sim-time">Sim Time: <strong id="val-sim-time">—</strong> s</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Experiment & Recording Controls -->
+    <section class="panel control-bar">
+      <div class="control-group">
+        <h2>Motor Speed &amp; Disturbance Control</h2>
+        <div class="control-row">
+          <label for="speed-slider">Target Speed (rad/s)</label>
+          <input type="range" id="speed-slider" min="-3.0" max="3.0" step="0.05" value="0.0" />
+          <input type="number" id="speed-input" min="-3.0" max="3.0" step="0.05" value="0.0" />
+          <button class="btn primary" id="btn-apply-speed">Apply</button>
+          <button class="btn" id="btn-zero-speed">Stop (0 rad/s)</button>
+        </div>
+        <div class="control-row">
+          <span class="label-inline">Load Disturbance (0.2 Nm @ 5 s):</span>
+          <button class="btn" id="btn-dist-on">Enable Disturbance</button>
+          <button class="btn" id="btn-dist-off">Disable (No-Load)</button>
+          <span class="badge" id="badge-disturbance">UNKNOWN</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h2>Telemetry Recording (CSV)</h2>
+        <div class="control-row">
+          <label for="exp-name">Experiment</label>
+          <input type="text" id="exp-name" value="exp1_no_load" placeholder="experiment_name" />
+          <button class="btn success" id="btn-rec-start">Start Recording</button>
+          <button class="btn danger" id="btn-rec-stop" disabled>Stop Recording</button>
+          <button class="btn" id="btn-rec-download" disabled>Download CSV</button>
+        </div>
+        <div class="rec-meta">
+          <span class="badge" id="badge-rec">IDLE</span>
+          <span>Samples: <strong id="val-rec-samples">0</strong></span>
+          <span>Duration: <strong id="val-rec-duration">0.00</strong> s</span>
+          <span class="muted" id="val-rec-file">No file recorded yet</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry Cards + Arm Visualizer -->
+    <section class="telemetry-grid">
+      <div class="panel">
+        <h2>Mechanical Telemetry (Shoulder)</h2>
+        <div class="metrics">
+          <div class="metric"><span>Position (rad)</span><strong id="m-pos-rad">—</strong></div>
+          <div class="metric"><span>Position (deg)</span><strong id="m-pos-deg">—</strong></div>
+          <div class="metric"><span>Actual Velocity (rad/s)</span><strong id="m-vel">—</strong></div>
+          <div class="metric"><span>Target Velocity (rad/s)</span><strong id="m-target-vel">—</strong></div>
+          <div class="metric"><span>Speed Error (rad/s)</span><strong id="m-err">—</strong></div>
+          <div class="metric"><span>Joint Limit (±1.57 rad)</span><strong id="m-limit">—</strong></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Electrical Telemetry</h2>
+        <div class="metrics">
+          <div class="metric"><span>Applied Voltage (V)</span><strong id="m-volt">—</strong></div>
+          <div class="metric"><span>Armature Current (A)</span><strong id="m-curr">—</strong></div>
+          <div class="metric"><span>Back EMF (V)</span><strong id="m-bemf">—</strong></div>
+        </div>
+        <h2 class="subhead">Motor Performance</h2>
+        <div class="metrics">
+          <div class="metric"><span>Electromagnetic Torque (Nm)</span><strong id="m-te">—</strong></div>
+          <div class="metric"><span>Load Torque (Nm)</span><strong id="m-tl">—</strong></div>
+          <div class="metric"><span>Net Torque (Nm)</span><strong id="m-tnet">—</strong></div>
+        </div>
+      </div>
+
+      <div class="panel arm-panel">
+        <h2>Live Articulated Arm State</h2>
+        <div class="arm-layout">
+          <svg id="arm-svg" viewBox="0 0 260 220" aria-label="Articulated Arm Side Profile">
+            <line x1="20" y1="195" x2="240" y2="195" stroke="#2d3748" stroke-width="2" />
+            <rect x="95" y="175" width="70" height="20" rx="3" fill="#374151" />
+            <rect x="115" y="140" width="30" height="35" rx="2" fill="#ea580c" />
+            <g id="svg-shoulder" transform="translate(130, 140)">
+              <circle r="7" fill="#1f2937" stroke="#9ca3af" stroke-width="2" />
+              <line x1="0" y1="0" x2="0" y2="-62" stroke="#f97316" stroke-width="8" stroke-linecap="round" />
+              <g id="svg-elbow" transform="translate(0, -62)">
+                <circle r="6" fill="#1f2937" stroke="#9ca3af" stroke-width="2" />
+                <line x1="0" y1="0" x2="0" y2="-50" stroke="#fb923c" stroke-width="6" stroke-linecap="round" />
+                <g id="svg-wrist" transform="translate(0, -50)">
+                  <circle r="5" fill="#9ca3af" />
+                  <line x1="0" y1="0" x2="0" y2="-22" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+          </svg>
+          <div class="joint-list">
+            <div><span>Base Yaw</span><strong id="j-base">—</strong></div>
+            <div><span>Shoulder Pitch</span><strong id="j-shoulder">—</strong></div>
+            <div><span>Elbow Pitch</span><strong id="j-elbow">—</strong></div>
+            <div><span>Wrist Pitch</span><strong id="j-wrist">—</strong></div>
+            <div><span>Gripper L / R</span><strong id="j-grip">—</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Graphs -->
+    <section class="charts-grid">
+      <div class="panel chart-card">
+        <div class="chart-head">
+          <h3>Target Speed vs Actual Speed (rad/s)</h3>
+          <span class="legend"><i class="dot-cyan"></i>Actual <i class="dot-amber"></i>Target</span>
+        </div>
+        <canvas id="chart-speed"></canvas>
+      </div>
+      <div class="panel chart-card">
+        <div class="chart-head"><h3>Armature Current (A)</h3></div>
+        <canvas id="chart-current"></canvas>
+      </div>
+      <div class="panel chart-card">
+        <div class="chart-head"><h3>Applied Voltage (V)</h3></div>
+        <canvas id="chart-voltage"></canvas>
+      </div>
+      <div class="panel chart-card">
+        <div class="chart-head"><h3>Electromagnetic &amp; Load Torque (Nm)</h3>
+          <span class="legend"><i class="dot-emerald"></i>Te <i class="dot-rose"></i>TL</span>
+        </div>
+        <canvas id="chart-torque"></canvas>
+      </div>
+      <div class="panel chart-card chart-wide">
+        <div class="chart-head"><h3>Shoulder Position (rad)</h3></div>
+        <canvas id="chart-position"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
