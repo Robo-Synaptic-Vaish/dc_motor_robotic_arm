@@ -321,13 +321,25 @@ These recordings can be used to inspect motor response, controller behaviour, an
 
 ## Screenshots
 
-Screenshots of the following can be added here:
+### Gazebo Robotic Arm Simulation
 
-- Gazebo robotic arm simulation.
-- Live motor dashboard.
-- Motor response and telemetry.
-- Upper joint-limit condition.
-- Lower joint-limit condition.
+![Gazebo robotic arm simulation](screenshots/gazebo_simulation.png)
+
+### Live Motor Dashboard
+
+![Live motor dashboard](screenshots/motor_dashboard.png)
+
+### Motor Speed Control
+
+![Motor speed control](screenshots/motor_control.png)
+
+### Upper Joint Limit Protection
+
+![Upper joint limit](screenshots/upper_joint_limit.png)
+
+### Lower Joint Limit Protection
+
+![Lower joint limit](screenshots/lower_joint_limit.png)
 
 ## Technologies Used
 
